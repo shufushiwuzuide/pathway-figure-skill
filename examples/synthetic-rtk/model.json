@@ -1,0 +1,60 @@
+{
+  "schema": "source-bound-pathway-figure/1.0",
+  "title": "Synthetic RTK cascade interface fixture",
+  "_note": "EXPLICITLY SYNTHETIC interface fixture, not a real paper and not a case answer. All quotes/locators point to a fictitious source block to demonstrate the evidence fields only; replace with verbatim material for any real task.",
+  "entities": [
+    {"id": "e1", "label": "EGF", "bio_class": "small_molecule", "compartment": "extracellular",
+     "value": 1.0,
+     "data_evidence": {"quote": "EGF log2FC = 1.0", "locator": "fictitious table", "source": "synthetic-source.txt"},
+     "evidence": {"quote": "EGF ligand", "locator": "fictitious §1", "source": "synthetic-source.txt"}},
+    {"id": "e2", "label": "EGFR", "bio_class": "receptor", "compartment": "membrane", "membrane_spanning": true,
+     "value": null,
+     "data_evidence": {"quote": "EGFR value not reported", "locator": "fictitious §1", "source": "synthetic-source.txt"},
+     "evidence": {"quote": "EGFR receptor", "locator": "fictitious §1", "source": "synthetic-source.txt"}},
+    {"id": "e3", "label": "RAS", "bio_class": "protein", "compartment": "cytoplasm",
+     "value": 0.5,
+     "data_evidence": {"quote": "RAS log2FC = 0.5", "locator": "fictitious table", "source": "synthetic-source.txt"},
+     "evidence": {"quote": "RAS", "locator": "fictitious §2", "source": "synthetic-source.txt"}},
+    {"id": "e4", "label": "MAPK", "bio_class": "protein", "compartment": "cytoplasm",
+     "evidence": {"quote": "MAPK", "locator": "fictitious §2", "source": "synthetic-source.txt"}},
+    {"id": "e5", "label": "TF", "bio_class": "protein", "compartment": "nucleus",
+     "value": -0.5,
+     "data_evidence": {"quote": "TF log2FC = -0.5", "locator": "fictitious table", "source": "synthetic-source.txt"},
+     "evidence": {"quote": "transcription factor TF", "locator": "fictitious §3", "source": "synthetic-source.txt"}},
+    {"id": "e6", "label": "TARGET", "bio_class": "gene", "compartment": "nucleus",
+     "evidence": {"quote": "target gene TARGET", "locator": "fictitious §3", "source": "synthetic-source.txt"}},
+    {"id": "e7", "label": "FBK", "bio_class": "protein", "compartment": "cytoplasm",
+     "evidence": {"quote": "feedback protein FBK", "locator": "fictitious §4", "source": "synthetic-source.txt"}}
+  ],
+  "relations": [
+    {"id": "r1", "from": "e1", "to": "e2", "type": "binds", "direction": "forward", "direct": true,
+     "evidence": {"quote": "EGF binds EGFR", "locator": "fictitious §1", "source": "synthetic-source.txt"}},
+    {"id": "r2", "from": "e2", "to": "e3", "type": "phosphorylates", "direction": "forward", "direct": true,
+     "evidence": {"quote": "EGFR phosphorylates RAS", "locator": "fictitious §2", "source": "synthetic-source.txt"}},
+    {"id": "r3", "from": "e3", "to": "e4", "type": "activates", "direction": "forward", "direct": true,
+     "evidence": {"quote": "RAS activates MAPK", "locator": "fictitious §2", "source": "synthetic-source.txt"}},
+    {"id": "r4", "from": "e4", "to": "e5", "type": "phosphorylates", "direction": "forward", "direct": true,
+     "evidence": {"quote": "MAPK phosphorylates TF", "locator": "fictitious §3", "source": "synthetic-source.txt"}},
+    {"id": "r5", "from": "e5", "to": "e6", "type": "activates", "direction": "forward", "direct": true,
+     "evidence": {"quote": "TF activates TARGET", "locator": "fictitious §3", "source": "synthetic-source.txt"}},
+    {"id": "r6", "from": "e6", "to": "e7", "type": "activates", "direction": "forward", "direct": true,
+     "evidence": {"quote": "TARGET drives FBK expression", "locator": "fictitious §4", "source": "synthetic-source.txt"}},
+    {"id": "r7", "from": "e7", "to": "e2", "type": "inhibits", "direction": "forward", "direct": true,
+     "evidence": {"quote": "FBK inhibits EGFR", "locator": "fictitious §4", "source": "synthetic-source.txt"}},
+    {"id": "r8", "from": "e4", "to": "e7", "type": "associates", "direction": "unknown", "direct": false,
+     "evidence": {"quote": "MAPK and FBK associate (indirect)", "locator": "fictitious §4", "source": "synthetic-source.txt"}}
+  ],
+  "groups": [
+    {"id": "g1", "kind": "membrane", "label": "plasma membrane", "members": ["e2"],
+     "evidence": {"quote": "membrane receptor", "locator": "fictitious §1", "source": "synthetic-source.txt"}},
+    {"id": "g2", "kind": "nucleus", "label": "nucleus", "members": ["e5", "e6"],
+     "evidence": {"quote": "nuclear TF and target gene", "locator": "fictitious §3", "source": "synthetic-source.txt"}}
+  ],
+  "encoding": {
+    "node_fill": {"label": "log2FC", "domain": [-1, 1],
+                  "colors": ["#2166AC", "#F7F7F7", "#B2182B"], "missing": "#E5E7EB", "unit": "log2FC"},
+    "edge_width": {"label": "confidence", "domain": [0, 1], "range": [1.0, 4.0]}
+  },
+  "figure_constraints": {"max_entities": 20},
+  "uncertainty": ["r8 direction unknown and indirect (drawn dashed with ?)"]
+}
