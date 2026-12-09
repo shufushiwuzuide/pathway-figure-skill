@@ -1,0 +1,40 @@
+{
+  "schema": "pathway-symbols/1.0",
+  "relation_types": {
+    "activates": {"arrow": "->", "end_marker": "arrow", "default_label": "", "kind": "activation"},
+    "inhibits": {"arrow": "-|", "end_marker": "bar", "default_label": "", "kind": "inhibition"},
+    "binds": {"arrow": "-", "end_marker": "none", "default_label": "binds", "kind": "binding"},
+    "phosphorylates": {"arrow": "->", "end_marker": "arrow", "default_label": "P", "kind": "ptm"},
+    "ubiquitinates": {"arrow": "->", "end_marker": "arrow", "default_label": "Ub", "kind": "ptm"},
+    "acetylates": {"arrow": "->", "end_marker": "arrow", "default_label": "Ac", "kind": "ptm"},
+    "methylates": {"arrow": "->", "end_marker": "arrow", "default_label": "Me", "kind": "ptm"},
+    "modifies": {"arrow": "->", "end_marker": "arrow", "default_label": "modifies", "kind": "ptm"},
+    "recruits": {"arrow": "->", "end_marker": "arrow", "default_label": "recruits", "kind": "recruitment"},
+    "transports": {"arrow": "->", "end_marker": "arrow", "default_label": "transports", "kind": "transport"},
+    "associates": {"arrow": "-", "end_marker": "none", "default_label": "", "kind": "association"},
+    "unknown": {"arrow": "-?", "end_marker": "none", "default_label": "?", "kind": "unknown"}
+  },
+  "entity_shapes": {
+    "gene": {"shape": "ellipse", "color": "#D9E2F3", "note": "gene symbol, italic label recommended"},
+    "protein": {"shape": "roundrect", "color": "#EDEDED"},
+    "receptor": {"shape": "roundrect", "color": "#FBE5D6"},
+    "complex": {"shape": "hexagon", "color": "#E2EFDA"},
+    "family": {"shape": "dashed_roundrect", "color": "#F2F2F2"},
+    "small_molecule": {"shape": "circle", "color": "#FFF2CC"},
+    "cell": {"shape": "big_roundrect", "color": "#FCE4EC"},
+    "process": {"shape": "dashed_ellipse", "color": "#EDEDED"},
+    "compartment": {"shape": "band", "color": "#FFFFFF"}
+  },
+  "compartment_ranks": {
+    "extracellular": 0,
+    "membrane": 1,
+    "cytoplasm": 2,
+    "cytosol": 2,
+    "organelle": 2,
+    "nucleus": 3
+  },
+  "relation_dash_rules": {
+    "direction_unknown": true,
+    "direct_false": true
+  }
+}
