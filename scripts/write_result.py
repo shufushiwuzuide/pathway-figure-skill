@@ -105,22 +105,41 @@ def main():
         fields = [c if isinstance(c, str) else c.get("name", c.get("field", "?")) for c in contract]
     else:
         fields = []
+    def contract_value(fld):
+        fl = fld.lower().replace("-", "_")
+        if fl in ("svg", "editable_svg", "source_file", "editable_source", "figure", "diagram"):
+            return svg or editable_source
+        if fl in ("png", "rendered_preview"):
+            return png
+        if fl == "pdf":
+            return pdf
+        if fl in ("model", "model_json"):
+            return model_path
+        if fl == "exported_artifacts":
+            return exported
+        if fl == "entity_relation_table":
+            return etr
+        if fl == "entities":
+            return etr["entities"]
+        if fl == "relations":
+            return etr["relations"]
+        if fl in ("verification_report", "verification"):
+            return verify
+        if fl == "sources":
+            return sources
+        if fl == "change_records":
+            return result.get("change_records")
+        return None
+
     for fld in fields:
         if fld in result:
             continue
-        filled = None
-        reason = "not produced"
-        for key, val in result.items():
-            if key == fld or key.replace("_", "-") == fld:
-                filled = val
-                reason = ""
-                break
-        if fld == "editable_source" or fld in ("svg", "source_file", "editable_svg"):
-            filled = editable_source
-            reason = ""
-        result[fld] = filled
-        if reason and fld not in result:
-            result.setdefault("null_reasons", {})[fld] = reason
+        filled = contract_value(fld)
+        if filled is not None:
+            result[fld] = filled
+        else:
+            result[fld] = None
+            result.setdefault("null_reasons", {})[fld] = "not produced"
 
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
