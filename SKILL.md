@@ -28,7 +28,13 @@ mkdir -p /app/work /app/output
 
 ### Step 1 — 读输入并保底
 
-确认 `case_id`、材料路径、是新建还是编辑、要求的 SVG/PNG/PDF 和 `output_contract`。先写一份保底 result.json（所有契约字段顶层存在、未产出字段 null + 原因、`status: running`），脚本可用时用 `write_result.py --status partial` 生成；材料缺失或 case 不可读也写清原因，不等待渲染。
+确认 `case_id`、材料路径、是新建还是编辑、要求的 SVG/PNG/PDF 和 `output_contract`。先写一份保底 result.json：
+
+```bash
+python /skills/weekly-skill/scripts/init_result.py --case /input/case.json -o /app/output/result.json
+```
+
+`init_result.py` 把每个契约字段顶层置 null + 原因、`status: running`；材料缺失或 case 不可读也写清原因，不等待渲染。
 
 ### Step 2 — 解析材料，建立定位索引
 
@@ -39,14 +45,21 @@ python /skills/weekly-skill/scripts/parse_sources.py \
 
 引文必须从该索引逐字复制（只可修 PDF 换行）。figure03 等主图对应的主要生物学原文优先于二手综述；材料明确提供的源数据表优先于从最终图片猜数。扫描件文字过少 → OCR 后重跑；仍不可读 → 只用可读部分并在 result.json 标缺口。
 
-### Step 3 — 抽取候选，Agent 判定修正
+### Step 3 — 复制大纲并就地填写，抽取候选辅助判定
 
 ```bash
+cp /skills/weekly-skill/assets/outline-template.json /app/work/model.json
 python /skills/weekly-skill/scripts/extract_model.py \
-  /app/work/materials_index.json --out /app/work/model.json
+  /app/work/materials_index.json --out /app/work/candidates.json
 ```
 
-脚本给出**候选**实体（基因/蛋白样词）与关系（动词-支配结构）及定位，`bio_class: candidate`、`candidate: true`。Agent 必须逐条判定：去假阳性、定 `bio_class`、定 `compartment`、定 `direction`/`direct`、补缺失的关系与区室组、把数值补上 `data_evidence`。不得把候选直接当答案。命名与关系规则见 `references/biological-rules.md`，schema 见 `references/model-schema.md`。
+先把 `assets/outline-template.json` 复制为 `/app/work/model.json` 骨架，再逐项就地填实：实体
+`id`/`label`/`bio_class`/`compartment`/`value`/`evidence`(+`data_evidence`)，关系 `from`/`to`/`type`/
+`direction`/`direct`/`value`/`evidence`(+`data_evidence`)，组 `kind`/`members`/`evidence`。不要从零手写，
+直接在骨架里改。`extract_model.py` 给出**候选**实体与关系及定位，Agent 逐条判定：去假阳性、定
+`bio_class`、定 `compartment`、定 `direction`/`direct`、补缺失的关系与区室组、把数值补上
+`data_evidence`。不得把候选直接当答案。命名与关系规则见 `references/biological-rules.md`，schema 见
+`references/model-schema.md`。
 
 ### Step 4 — 画前校验
 
@@ -87,7 +100,17 @@ python /skills/weekly-skill/scripts/write_result.py \
   -o /app/output/result.json
 ```
 
-result.json 回显 case 全部 `output_contract` 字段，并带 `case_id`、`editable_source`、`exported_artifacts`、`entity_relation_table`、`verification_report`、`sources`、`uncertainty`、`change_records`。最后抽查至少 3 个实体、3 条边、每个编码通道：SVG 引文命中材料、箭头与区室与材料一致、图例与 scale 一致。仅部分完成标 `partial`，不把 verify/export pass 当成“科学判断绝对正确”。
+result.json 回显 case 全部 `output_contract` 字段（`svg/png/pdf/entities/relations` 等映射到实际产物路径/内容），并带 `case_id`、`editable_source`、`exported_artifacts`、`entity_relation_table`、`verification_report`、`sources`、`uncertainty`、`change_records`。再跑契约终检：
+
+```bash
+python /skills/weekly-skill/scripts/check_result.py --result /app/output/result.json \
+  --case /input/case.json --base /app/output
+```
+
+`check_result.py` 校验基线字段（case_id/status/sources/uncertainty）、`output_contract` 全覆盖
+（未填字段必须带 null 原因）、以及声明的产物路径真实存在；fail 时看报告补缺口后重跑本步。最后抽查至少
+3 个实体、3 条边、每个编码通道：SVG 引文命中材料、箭头与区室与材料一致、图例与 scale 一致。仅部分完成标
+`partial`，不把 verify/export pass 当成“科学判断绝对正确”。
 
 ## 编辑已有 SVG（源保留）
 
