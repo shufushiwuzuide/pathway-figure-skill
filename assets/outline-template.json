@@ -1,0 +1,25 @@
+{
+  "schema": "source-bound-pathway-figure/1.0",
+  "scope": "BLANK OUTLINE ONLY. Copy to /app/work/model.json and fill every field from the actual material. This is a fill-in skeleton, not a study answer.",
+  "title": "",
+  "figure_label": "",
+  "entities": [
+    {"id": "", "label": "", "bio_class": "protein", "compartment": "",
+     "value": null, "membrane_spanning": false,
+     "evidence": {"quote": "", "locator": "", "source": ""},
+     "data_evidence": {"quote": "", "locator": "", "source": ""}}
+  ],
+  "relations": [
+    {"id": "r1", "from": "", "to": "", "type": "activates", "direction": "forward",
+     "direct": true, "label": "", "value": null,
+     "evidence": {"quote": "", "locator": "", "source": ""},
+     "data_evidence": {"quote": "", "locator": "", "source": ""}}
+  ],
+  "groups": [
+    {"id": "g1", "kind": "complex", "label": "", "members": [],
+     "evidence": {"quote": "", "locator": "", "source": ""}}
+  ],
+  "encoding": {},
+  "figure_constraints": {"max_entities": 20},
+  "uncertainty": []
+}
