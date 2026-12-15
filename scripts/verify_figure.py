@@ -74,6 +74,29 @@ def main():
         if r.get("type") not in symbols["relation_types"]:
             failures.append("relation %s has unknown type %r" % (r.get("id"), r.get("type")))
 
+    # encoding legend coverage: each declared data channel must show its legend line
+    for ch, default_label in (("node_fill", "node color"), ("edge_width", "edge width"),
+                              ("node_size", "node size")):
+        enc = m.get("encoding", {}).get(ch)
+        if enc and (enc.get("label", default_label) not in joined_text):
+            warnings.append("encoding.%s legend line missing from SVG" % ch)
+
+    # chart checks: resolved charts must have their own editable SVG + previews
+    stem = args.svg[:-4] if args.svg.endswith(".svg") else args.svg
+    for c in m.get("charts", []):
+        cid = c.get("id", "chart")
+        if c.get("candidate"):
+            warnings.append("chart %s candidate not resolved" % cid)
+            continue
+        csvg = stem + "_" + cid + ".svg"
+        if not (os.path.isfile(csvg) and os.path.getsize(csvg) > 200):
+            failures.append("chart %s SVG missing: %s" % (cid, csvg))
+        else:
+            with open(csvg, "r", encoding="utf-8") as f:
+                ctxt = f.read()
+            if c.get("title") and c.get("title") not in ctxt:
+                warnings.append("chart %s title missing from its SVG" % cid)
+
     report = {"status": "pass" if not failures else "fail",
               "failures": failures, "warnings": warnings,
               "n_entities": len(m.get("entities", [])),
