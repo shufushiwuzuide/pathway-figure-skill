@@ -6,6 +6,7 @@ per-page (or per-section) text, and a concatenated text. Quotes used in the mode
 must be copied verbatim from this inventory.
 """
 import argparse
+import csv as _csv
 import hashlib
 import json
 import os
@@ -29,11 +30,21 @@ def extract_pdf(path):
     return None
 
 
+def read_table(path):
+    """Parse CSV/TSV into {columns, rows}; blank rows are dropped."""
+    delim = "," if path.lower().endswith(".csv") else "\t"
+    with open(path, "r", encoding="utf-8-sig", newline="") as f:
+        rows = [r for r in _csv.reader(f, delimiter=delim) if any(c.strip() for c in r)]
+    if not rows:
+        return None
+    return {"columns": rows[0], "rows": rows[1:]}
+
+
 def read_text(path):
     ext = os.path.splitext(path)[1].lower()
     if ext == ".pdf":
         pages = extract_pdf(path)
-        return ("pdf", pages)
+        return ("pdf", pages, None)
     for enc in ("utf-8-sig", "utf-8", "latin-1"):
         try:
             with open(path, "r", encoding=enc) as f:
@@ -44,10 +55,10 @@ def read_text(path):
     else:
         text = ""
     if ext in (".csv", ".tsv"):
-        return ("table", [text])
+        return ("table", [text], read_table(path))
     # split markdown/text into sections by blank line for locators
     sections = [s.strip() for s in text.split("\n\n") if s.strip()]
-    return ("text", sections or [text])
+    return ("text", sections or [text], None)
 
 
 def main():
@@ -67,7 +78,7 @@ def main():
 
     index = {"files": [], "combined_text": ""}
     for path in files:
-        kind, units = read_text(path)
+        kind, units, table = read_text(path)
         if units is None:
             units = []
         entry = {
@@ -77,6 +88,8 @@ def main():
             "n_units": len(units),
             "units": [{"index": i + 1, "text": u} for i, u in enumerate(units)],
         }
+        if table is not None:
+            entry["table"] = table
         index["files"].append(entry)
         index["combined_text"] += "\n\n".join(units)
     with open(args.out, "w", encoding="utf-8") as f:
