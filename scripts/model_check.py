@@ -85,14 +85,45 @@ def main():
             errors.append("%s: membrane_spanning but not in membrane group/compartment" % e["id"])
 
     enc = m.get("encoding", {})
-    for ch in ("node_fill", "edge_width"):
+    for ch in ("node_fill", "edge_width", "node_size"):
         if ch in enc:
             c = enc[ch]
             if ch == "node_fill":
                 if not c.get("colors") or len(c["colors"]) not in (2, 3):
                     errors.append("encoding.node_fill.colors must be 2 or 3 colors")
+            if ch in ("edge_width", "node_size") and "range" in c:
+                if len(c["range"]) != 2 or c["range"][0] > c["range"][1]:
+                    errors.append("encoding.%s.range must be [min, max]" % ch)
             if "domain" in c and c["domain"][0] > c["domain"][1]:
                 errors.append("encoding.%s.domain inverted" % ch)
+
+    for c in m.get("charts", []):
+        cid = c.get("id", "?")
+        if c.get("candidate"):
+            warnings.append("%s: chart candidate not resolved" % cid)
+        if c.get("type") not in ("bar", "line", "scatter"):
+            errors.append("%s: invalid chart type %r" % (cid, c.get("type")))
+        de = c.get("data_evidence")
+        if not (isinstance(de, dict) and de.get("source")):
+            errors.append("%s: chart missing data_evidence source" % cid)
+        series = c.get("series", [])
+        if not series:
+            errors.append("%s: chart has no series" % cid)
+        n = None
+        for s in series:
+            if c.get("type") in ("bar", "line"):
+                v = s.get("values")
+                if not isinstance(v, list) or not v:
+                    errors.append("%s: series %r has no values" % (cid, s.get("name")))
+                    continue
+                if n is None:
+                    n = len(v)
+                elif len(v) != n:
+                    errors.append("%s: series length mismatch" % cid)
+            else:  # scatter
+                x, y = s.get("x"), s.get("y")
+                if not isinstance(x, list) or not isinstance(y, list) or not x or len(x) != len(y):
+                    errors.append("%s: scatter series %r needs equal non-empty x/y" % (cid, s.get("name")))
 
     report = {"status": "pass" if not errors else "fail",
               "n_errors": len(errors), "n_warnings": len(warnings),
