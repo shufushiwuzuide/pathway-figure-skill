@@ -16,7 +16,7 @@ description: Draw or source-preserving edit a biological mechanism/pathway figur
 3. **关系语义可区分**：激活（箭头）、抑制（端杠）、结合（无线头）、磷酸化/泛素化/乙酰化/甲基化（带 P/Ub/Ac/Me 标签的箭头）、募集/转运（带标签箭头）。详见 `references/biological-rules.md`。
 4. **方向未知不猜**：`direction: unknown` + 虚线 + `?`；间接证据 `direct: false` + 虚线。不凭典型通路常识补方向。
 5. **区室位置可核验**：胞外→膜→胞质→核内层级用 `groups[].kind` 声明；跨膜受体必须穿过膜带。
-6. **数值不裸画**：任何进入颜色/线宽的 `value` 都要数值型 `domain/range` 和独立 `data_evidence`；未报告值为 null，用 missing 色/默认宽，绝不按 0 画。
+6. **数值不裸画**：任何进入颜色/线宽/大小或**图表（charts）**的数值都要独立 `data_evidence`；编码值要数值型 `domain/range`，未报告值为 null 用 missing 色/默认宽/默认大小，绝不按 0 画。
 7. **SVG 与 model.json 都是主源**：结构修改先改 model 再重渲染，禁止只改 SVG 文字或颜色制造“貌似已修复”。
 
 ## 工作流
@@ -55,9 +55,10 @@ python /skills/weekly-skill/scripts/extract_model.py \
 
 先把 `assets/outline-template.json` 复制为 `/app/work/model.json` 骨架，再逐项就地填实：实体
 `id`/`label`/`bio_class`/`compartment`/`value`/`evidence`(+`data_evidence`)，关系 `from`/`to`/`type`/
-`direction`/`direct`/`value`/`evidence`(+`data_evidence`)，组 `kind`/`members`/`evidence`。不要从零手写，
-直接在骨架里改。`extract_model.py` 给出**候选**实体与关系及定位，Agent 逐条判定：去假阳性、定
-`bio_class`、定 `compartment`、定 `direction`/`direct`、补缺失的关系与区室组、把数值补上
+`direction`/`direct`/`value`/`evidence`(+`data_evidence`)，组 `kind`/`members`/`evidence`，图表 `id`/
+`type`/`categories`/`series`/`data_evidence`。不要从零手写，直接在骨架里改。`extract_model.py` 给出
+**候选**实体、关系与图表（表格数值列→bar 候选）及定位，Agent 逐条判定：去假阳性、定
+`bio_class`、定 `compartment`、定 `direction`/`direct`、定图表 `type` 与轴、补缺失的关系与区室组、把数值补上
 `data_evidence`。不得把候选直接当答案。命名与关系规则见 `references/biological-rules.md`，schema 见
 `references/model-schema.md`。
 
@@ -76,7 +77,7 @@ python /skills/weekly-skill/scripts/make_figure.py /app/work/model.json \
   -o /app/output/figure.svg --report /app/work/layout.json
 ```
 
-matplotlib 单步产出：可编辑 SVG（文本保持 `<text>`、元素带 `id`=模型 id）、矢量 PDF（可选文字）、300-dpi 白底 PNG，无任何外部转换器依赖。膜渲染为跨膜蛋白穿过的膜带，不把受体当胞内节点。画布不足时加宽，不裁剪。
+matplotlib 单步产出：可编辑 SVG（文本保持 `<text>`、元素带 `id`=模型 id）、矢量 PDF（可选文字）、300-dpi 白底 PNG，无任何外部转换器依赖。膜渲染为跨膜蛋白穿过的膜带，不把受体当胞内节点。画布不足时加宽，不裁剪。`charts` 里每个已消解的图表单独渲染成 `figure_<chart id>.svg/.pdf/_300dpi.png`（bar/line/scatter，带轴标签与图例）；candidate 图表跳过并在报告里说明。
 
 ### Step 6 — 回读核验
 
@@ -121,7 +122,16 @@ python /skills/weekly-skill/scripts/edit_figure.py /app/output/figure.svg \
   /app/work/edits.json -o /app/output/figure_edited.svg --change-log /app/work/change_log.jsonl
 ```
 
+## 依赖
+
+- 必需：Python 3.9+ 标准库（json/xml/zipfile/hashlib 建模、解析与回读）。
+- 绘图：`matplotlib>=3.6`（唯一外部依赖）。评测环境 scientific-python 已预装；本机可
+  `python -m pip install matplotlib`。缺失时 `make_figure.py` 记 limitation 并拒绝渲染，不伪造 SVG/PDF/PNG。
+- 导出：matplotlib 单步产出可编辑 SVG + 矢量 PDF + 300-dpi PNG，无 cairosvg/浏览器/ImageMagick 依赖。
+
 ## 失败处理
+
+每条 `uncertainty` 必须带 `category`，按题面三类**分别**说明——`material_missing`（材料缺失）/ `cannot_judge`（无法判断）/ `run_failed`（运行失败），不得混为一条笼统的「不确定」。
 
 | 情况 | 处置 |
 |-|-|
