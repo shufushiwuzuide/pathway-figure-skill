@@ -12,9 +12,10 @@ the figure back against it; the result.json echoes it for independent re-check.
 | `entities` | array | every biological entity drawn |
 | `relations` | array | every interaction edge drawn |
 | `groups` | array | compartments and complexes |
+| `charts` | array | optional data charts (bar/line/scatter) drawn from source tables |
 | `encoding` | object | optional data→visual mapping |
 | `figure_constraints` | object | optional size/readability bounds |
-| `uncertainty` | array | unresolved names/directions/conflicts |
+| `uncertainty` | array | unresolved names/directions/conflicts；每项带 `category` 三类分别说明：`material_missing`（材料缺失）/ `cannot_judge`（无法判断）/ `run_failed`（运行失败） |
 | `_sources` | array | `{path, sha256}` of parsed materials |
 
 ## entity
@@ -66,18 +67,37 @@ checks that geometry.
 kinds are spatial. A `membrane_spanning` entity must be a member of a `membrane`
 group (or have `compartment: membrane`).
 
+## chart
+
+| field | required | meaning |
+|-|-|-|
+| `id` | yes | chart id (used as the artifact filename suffix) |
+| `type` | yes | bar / line / scatter |
+| `categories` | bar/line | x-axis category labels |
+| `series` | yes | `{name, values[, errors]}` for bar/line; `{name, x, y}` for scatter |
+| `title` / `x_label` / `y_label` | no | title and axis labels |
+| `data_evidence` | yes | `{quote, locator, source}` for the plotted numbers |
+| `candidate` | no | true = unresolved proposal from extract_model.py; must be resolved |
+
+Every plotted number must trace to `data_evidence`; a chart without it is a
+model error. A `candidate` chart is skipped at render (reported, not silently
+drawn). Chart series for bar/line must share one length; scatter `x`/`y` must be
+equal-length.
+
 ## encoding
 
 ```json
 "encoding": {
   "node_fill": {"label":"log2FC","domain":[-1,1],
                 "colors":["#2166AC","#F7F7F7","#B2182B"],"missing":"#E5E7EB","unit":"log2FC"},
-  "edge_width": {"label":"confidence","domain":[0,1],"range":[1.0,4.0]}
+  "edge_width": {"label":"confidence","domain":[0,1],"range":[1.0,4.0]},
+  "node_size": {"label":"expression","domain":[0,100],"range":[0.5,1.5],"missing":1.0}
 }
 ```
 
-Only these two channels carry data meaning. `domain` is the numeric range,
-`colors` is 2 or 3 hex stops (3-stop midpoint = domain midpoint), `missing` is
-the colour for unreported values, `range` is the stroke width in points.
-A `value` without `data_evidence` is a model error; a value outside `domain` is
-clamped and reported as a warning, never hidden.
+Three channels carry data meaning: `node_fill` (colour), `edge_width` (stroke
+width in points), and `node_size` (node scale factor). `domain` is the numeric
+range, `colors` is 2 or 3 hex stops (3-stop midpoint = domain midpoint),
+`missing` is the colour or size for unreported values, `range` is the width or
+size span. A `value` without `data_evidence` is a model error; a value outside
+`domain` is clamped and reported as a warning, never hidden.
