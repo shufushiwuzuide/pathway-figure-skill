@@ -53,8 +53,16 @@
   "encoding": {
     "node_fill": {"label": "log2FC", "domain": [-1, 1],
                   "colors": ["#2166AC", "#F7F7F7", "#B2182B"], "missing": "#E5E7EB", "unit": "log2FC"},
-    "edge_width": {"label": "confidence", "domain": [0, 1], "range": [1.0, 4.0]}
+    "edge_width": {"label": "confidence", "domain": [0, 1], "range": [1.0, 4.0]},
+    "node_size": {"label": "expression", "domain": [0, 100], "range": [0.5, 1.5], "missing": 1.0}
   },
+  "charts": [
+    {"id": "expr_bar", "type": "bar", "title": "target expression (fictitious)",
+     "x_label": "condition", "y_label": "relative expression",
+     "categories": ["control", "treated"],
+     "series": [{"name": "mean", "values": [1.0, 2.4], "errors": [0.2, 0.3]}],
+     "data_evidence": {"quote": "fictitious expression table", "locator": "fictitious §4", "source": "synthetic-source.txt"}}
+  ],
   "figure_constraints": {"max_entities": 20},
-  "uncertainty": ["r8 direction unknown and indirect (drawn dashed with ?)"]
+  "uncertainty": [{"category": "cannot_judge", "item": "r8", "note": "direction unknown and indirect (drawn dashed with ?)"}]
 }
