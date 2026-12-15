@@ -19,6 +19,11 @@
     {"id": "g1", "kind": "complex", "label": "", "members": [],
      "evidence": {"quote": "", "locator": "", "source": ""}}
   ],
+  "charts": [
+    {"id": "chart1", "type": "bar", "categories": [], "title": "", "x_label": "", "y_label": "",
+     "series": [{"name": "", "values": [], "errors": null}],
+     "data_evidence": {"quote": "", "locator": "", "source": ""}}
+  ],
   "encoding": {},
   "figure_constraints": {"max_entities": 20},
   "uncertainty": []
