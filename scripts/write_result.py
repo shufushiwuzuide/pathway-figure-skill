@@ -20,6 +20,32 @@ KNOWN = {
     "status": None, "uncertainty": None,
 }
 
+UNCERTAINTY_CLASSES = ("material_missing", "cannot_judge", "run_failed")
+
+
+def uncertainty_items(model, verify, svg, pdf, png, null_reasons):
+    """Fold every uncertainty source into the three named classes required by the
+    task: material_missing / cannot_judge / run_failed. Never a flat string."""
+    items = []
+    for u in model.get("uncertainty", []):
+        if isinstance(u, dict) and u.get("category") in UNCERTAINTY_CLASSES:
+            items.append(u)
+        else:
+            items.append({"category": "cannot_judge", "note": str(u)})
+    if not model.get("entities"):
+        items.append({"category": "material_missing",
+                      "note": "no entities resolved from source material"})
+    for f in (verify or {}).get("failures", []):
+        items.append({"category": "run_failed", "note": f})
+    for w in (verify or {}).get("warnings", []):
+        items.append({"category": "cannot_judge", "note": w})
+    for fld, reason in (null_reasons or {}).items():
+        items.append({"category": "cannot_judge", "note": "%s: %s" % (fld, reason)})
+    if not (svg and pdf and png):
+        items.append({"category": "run_failed",
+                      "note": "missing render/export artifact (svg/pdf/png)"})
+    return items
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -89,14 +115,14 @@ def main():
         "entity_relation_table": etr,
         "verification_report": verify,
         "layout_report": layout,
+        "charts": model.get("charts", []),
+        "chart_artifacts": layout.get("charts", []) if isinstance(layout, dict) else [],
         "sources": sources,
         "uncertainty": model.get("uncertainty", []),
         "change_records": change.get("change_records", []) if isinstance(change, dict) else change,
         "figure_constraints": model.get("figure_constraints", {}),
         "encoding": model.get("encoding", {}),
     }
-    if verify.get("warnings"):
-        result["uncertainty"] = list(result["uncertainty"]) + verify["warnings"]
 
     # echo output_contract fields
     if isinstance(contract, dict):
@@ -140,6 +166,9 @@ def main():
         else:
             result[fld] = None
             result.setdefault("null_reasons", {})[fld] = "not produced"
+
+    result["uncertainty"] = uncertainty_items(
+        model, verify, svg, pdf, png, result.get("null_reasons"))
 
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
