@@ -12,6 +12,7 @@ regulation/PTM/binding/transport verbs mapped to relation types.
 """
 import argparse
 import json
+import os
 import re
 import sys
 
@@ -43,6 +44,47 @@ BLACKLIST = {"The", "This", "We", "Our", "In", "And", "For", "With", "Upon", "Af
              "These", "Those", "Their", "Its", "Both", "Figure", "Fig", "Table",
              "Results", "Methods", "Discussion", "Introduction", "However", "Thus",
              "Also", "Not", "Using", "When", "Where", "Which", "While"}
+
+
+def table_to_chart_candidates(fentry):
+    """Propose a bar-chart candidate from a structured table file.
+
+    Column 0 is treated as categories; every other fully-numeric column becomes
+    a series. Marked candidate=True so the Agent confirms chart type, axes and
+    data_evidence; never asserted as the answer.
+    """
+    table = fentry.get("table")
+    if not table:
+        return []
+    columns = table.get("columns", [])
+    rows = table.get("rows", [])
+    if not columns or not rows:
+        return []
+    src = fentry.get("path", "")
+    series = []
+    for j in range(1, len(columns)):
+        vals = []
+        numeric = True
+        for r in rows:
+            c = r[j] if j < len(r) else ""
+            try:
+                vals.append(float(c))
+            except (ValueError, TypeError):
+                numeric = False
+                break
+        if numeric:
+            series.append({"name": columns[j], "values": vals})
+    if not series:
+        return []
+    return [{
+        "id": "chart_" + re.sub(r"[^0-9A-Za-z]+", "_", os.path.basename(src))[:40],
+        "type": "bar",
+        "categories": [(r[0] if r else "") for r in rows],
+        "series": series,
+        "data_evidence": {"quote": "columns: " + ", ".join(str(c) for c in columns),
+                          "locator": "table", "source": src},
+        "candidate": True,
+    }]
 
 
 def main():
@@ -77,18 +119,24 @@ def main():
                 entities.setdefault(tok, {"id": tok, "label": tok, "bio_class": "candidate",
                                           "evidence": {"quote": tok, "locator": loc, "source": src}})
 
+    charts = []
+    for fentry in index.get("files", []):
+        charts.extend(table_to_chart_candidates(fentry))
+
     model = {
         "schema": "source-bound-pathway-figure/1.0",
         "entities": list(entities.values()),
         "relations": relations,
         "groups": [],
+        "charts": charts,
         "encoding": {},
-        "_note": "candidate scaffold from verb/entity patterns; verify bio_class, compartment, direction, and drop false positives before rendering. Not a case answer.",
+        "_note": "candidate scaffold from verb/entity patterns and table columns; verify bio_class, compartment, direction, chart type/axes, and drop false positives before rendering. Not a case answer.",
     }
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(model, f, ensure_ascii=False, indent=2)
     print(json.dumps({"status": "ok", "n_entity_candidates": len(model["entities"]),
-                      "n_relation_candidates": len(relations), "out": args.out}, ensure_ascii=False))
+                      "n_relation_candidates": len(relations),
+                      "n_chart_candidates": len(charts), "out": args.out}, ensure_ascii=False))
     return 0
 
 
