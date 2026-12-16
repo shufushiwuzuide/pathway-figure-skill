@@ -18,9 +18,15 @@ def main():
     args = ap.parse_args()
 
     case = {}
-    if os.path.isfile(args.case):
-        with open(args.case, "r", encoding="utf-8-sig") as f:
-            case = json.load(f)
+    input_problem = None
+    if not os.path.isfile(args.case):
+        input_problem = f"input case file not found at {args.case}"
+    else:
+        try:
+            with open(args.case, "r", encoding="utf-8-sig") as f:
+                case = json.load(f)
+        except (OSError, ValueError) as e:
+            input_problem = f"case file {args.case} unreadable: {type(e).__name__}: {e}"
 
     case_id = None
     if isinstance(case, dict):
@@ -36,6 +42,12 @@ def main():
     result = {"case_id": case_id, "status": "running",
               "sources": [], "uncertainty": [], "change_records": [],
               "output_contract": contract, "null_reasons": {}}
+    # 三类不确定性分别说明；init 阶段先保底 material_missing
+    if input_problem:
+        result["uncertainty"].append({"category": "material_missing", "note": input_problem})
+    if case_id is None:
+        result["uncertainty"].append({"category": "material_missing",
+                                      "note": "no explicit case identifier in input"})
     for f in fields:
         if f not in result:
             result[f] = None
